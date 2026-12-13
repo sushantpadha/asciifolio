@@ -14,10 +14,8 @@ folio:
   links:
     - label: GitHub
       url: https://github.com/
-      key: G
     - label: Email
       url: mailto:you@example.com
-      key: E
   badges: false
   footer: "Made with asciifolio."
 

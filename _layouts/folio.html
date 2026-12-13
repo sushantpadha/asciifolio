@@ -1,8 +1,6 @@
 <!DOCTYPE html>
 {%- assign folio = site.folio -%}
 {%- assign links = folio.links -%}
-{%- capture link_keys -%}{%- for l in links -%}{%- if l.key -%}{{ l.key }} {% endif -%}{%- endfor -%}{%- endcapture -%}
-{%- assign link_keys = link_keys | strip -%}
 <html lang="{{ site.lang | default: 'en' }}">
 <head>
 {% include folio/head.html %}
@@ -22,16 +20,15 @@
     {%- if links and page.links != false %}
     <nav class="links" aria-label="Elsewhere">
       {%- for l in links %}
-      <a href="{{ l.url }}"{% if l.key %} data-open="{{ l.key }}"{% endif %}>{% if l.key %}<span class="key">[{{ l.key }}]</span> {% endif %}{{ l.label }}</a>
+      <a href="{{ l.url }}">{{ l.label }}</a>
       {%- endfor %}
     </nav>
     {%- endif %}
     {%- if page.sections and page.sections.size > 0 %}
     <nav class="jump" aria-label="On this page">
-      {%- for s in page.sections limit: 9 %}
-      <a href="#{{ s | slugify }}" data-key="{{ forloop.index }}"><span class="key">[{{ forloop.index }}]</span> {{ s }}</a>
+      {%- for s in page.sections %}
+      <a href="#{{ s | slugify }}">{{ s }}</a>
       {%- endfor %}
-      <span class="hint">keys: 1-{{ page.sections.size | at_most: 9 }} jump, 0 top{% if link_keys != "" %}, {{ link_keys }} open links{% endif %}</span>
     </nav>
     {%- endif %}
   </header>
@@ -41,6 +38,8 @@
   </main>
 
   {% include folio/footer.html %}
+  <script type="application/json" id="folio-data">{"links": {{ links | jsonify }}, "user": {{ site.github_username | jsonify }}, "template": {{ folio.template | default: "sushantpadha/asciifolio" | jsonify }}, "sections": {{ page.sections | jsonify }}}</script>
   <script src="{{ '/assets/js/folio.js' | relative_url }}" defer></script>
+  <script src="{{ '/assets/js/vim.js' | relative_url }}" defer></script>
 </body>
 </html>

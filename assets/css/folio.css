@@ -113,6 +113,11 @@ a:hover .key, a:focus-visible .key { color: inherit; }
   text-shadow: none;
 }
 
+/* Sections fold: click a heading; a leading featured list stays visible */
+.content h2[role="button"] { cursor: pointer; }
+.content h2 .fold-state { order: 1; margin-left: 1ch; color: var(--dim); text-shadow: none; font-weight: 400; }
+.content .fold[hidden] { display: none; }
+
 /* ### Heading  ->  small caps label */
 .content h3 { margin: 26px 0 6px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
 
@@ -129,7 +134,7 @@ a:hover .key, a:focus-visible .key { color: inherit; }
    : description                                                                    */
 .content dl { display: grid; grid-template-columns: 30ch minmax(0, 1fr); gap: 0 1ch; margin: 0 0 12px; }
 .content dt { display: flex; align-items: baseline; overflow: hidden; padding: 3px 0; }
-.content dt::after { content: ""; flex: 1; min-width: 1ch; margin-left: 1ch; border-bottom: 1px dotted var(--line); }
+.content dt::after { content: ". . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . ."; flex: 1; min-width: 1ch; margin-left: 1ch; overflow: hidden; white-space: nowrap; color: var(--line); }
 .content dd { margin: 0; padding: 3px 0; color: var(--dim); }
 .content dd p { margin: 0; }
 .content dd strong { color: var(--fg); font-weight: 600; }
@@ -151,6 +156,34 @@ a:hover .key, a:focus-visible .key { color: inherit; }
 /* {: .icon} on an image: a small inline picture */
 .content img.icon { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; image-rendering: pixelated; }
 .content a:has(> img.icon):hover { background: none; outline: 1px solid var(--accent); }
+
+/* ---------- Keyboard cursor (vim.js) ---------- */
+body { user-select: text; }
+.vim-cursor { position: absolute; z-index: 5; pointer-events: none; background: var(--accent); opacity: 0.55; display: none; }
+.vim-cursor.visual { opacity: 0.3; }
+.vim-cursor.flash { animation: vim-flash 1.2s ease-out; }
+@keyframes vim-flash {
+  0%, 60% { box-shadow: 0 0 0 4px var(--accent), 0 0 18px 6px var(--accent); opacity: 1; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+::highlight(vim-hit) { background: var(--line); color: var(--fg); }
+.vim-status { position: fixed; left: 0; bottom: 0; z-index: 10; padding: 2px 1ch; font-size: 12px; color: var(--dim); background: var(--bg); border-top: 1px solid var(--line); border-right: 1px solid var(--line); }
+.vim-pending { margin-left: 2ch; color: var(--accent); }
+.vim-search { font: inherit; color: var(--fg); background: var(--bg); border: 0; outline: 0; width: 40ch; }
+.vim-search:not([hidden]) { display: inline-block; }
+.vim-status:has(.vim-search:not([hidden]))::before { content: "/"; color: var(--accent); }
+.vim-status:has(.vim-search:not([hidden])) { display: flex; }
+.vim-scratch { position: fixed; left: -9999px; }
+.vim-help, .vim-palette { position: fixed; inset: 0; z-index: 20; display: grid; background: color-mix(in srgb, var(--bg) 85%, transparent); }
+.vim-help { place-items: center; }
+.vim-help pre { margin: 0; padding: 12px 2ch; max-width: 100%; max-height: 100%; overflow: auto; font: inherit; font-size: 13px; color: var(--fg); background: var(--bg); border: 3px double var(--line); }
+.vim-palette { place-items: start center; padding-top: 14vh; }
+.vim-palette > div { width: min(64ch, 92vw); background: var(--bg); border: 3px double var(--line); }
+.vim-palette input { width: 100%; padding: 8px 2ch; font: inherit; color: var(--fg); background: none; border: 0; border-bottom: 1px solid var(--line); outline: 0; }
+.vim-palette ul { list-style: none; margin: 0; padding: 4px 0; max-height: 40vh; overflow: auto; }
+.vim-palette li { padding: 2px 2ch; cursor: pointer; }
+.vim-palette li.on { background: var(--accent); color: var(--bg); }
+.vim-palette li.none { color: var(--dim); cursor: default; }
 
 /* ---------- Footer ---------- */
 .footer { padding: 28px 20px 44px; margin-top: 36px; font-size: 13px; }

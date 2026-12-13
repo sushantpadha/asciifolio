@@ -1,0 +1,8 @@
+{%- assign sep = "?" -%}{%- if include.src contains "?" -%}{%- assign sep = "&amp;" -%}{%- endif -%}
+{%- capture base -%}{{ include.src }}{{ sep }}style=flat-square&amp;label={{ include.label | url_encode }}{%- endcapture -%}
+{%- if include.href %}<a class="badge" href="{{ include.href }}">{% else %}<span class="badge">{% endif -%}
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="{{ base }}&amp;labelColor=2a2820&amp;color=f0a830">
+  <img src="{{ base }}&amp;labelColor=22211c&amp;color=a4470a" alt="{{ include.alt }}" height="20" loading="lazy">
+</picture>
+{%- if include.href %}</a>{% else %}</span>{% endif -%}

@@ -1,0 +1,25 @@
+{%- assign b = site.folio.badges -%}
+{%- assign user = site.github_username -%}
+{%- if b -%}
+<div class="badges">
+  {%- if b.views and site.url %}
+  {%- assign host = site.url | remove: "https://" | remove: "http://" | remove: "/" %}
+  {% capture u %}https://hits.sh/{{ host }}.svg{% endcapture %}
+  {% include folio/badge.html src=u label="views" alt="Page views" %}
+  {%- endif %}
+  {%- if user %}
+  {%- if b.stars %}
+  {% capture u %}https://img.shields.io/github/stars/{{ user }}{% endcapture %}{% capture h %}https://github.com/{{ user }}?tab=repositories&amp;sort=stargazers{% endcapture %}
+  {% include folio/badge.html src=u label="stars" alt="GitHub stars" href=h %}
+  {%- endif %}
+  {%- if b.followers %}
+  {% capture u %}https://img.shields.io/github/followers/{{ user }}{% endcapture %}{% capture h %}https://github.com/{{ user }}?tab=followers{% endcapture %}
+  {% include folio/badge.html src=u label="followers" alt="GitHub followers" href=h %}
+  {%- endif %}
+  {%- if b.repos %}
+  {% capture u %}https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Fusers%2F{{ user }}&amp;query=%24.public_repos{% endcapture %}{% capture h %}https://github.com/{{ user }}?tab=repositories{% endcapture %}
+  {% include folio/badge.html src=u label="repos" alt="Public GitHub repositories" href=h %}
+  {%- endif %}
+  {%- endif %}
+</div>
+{%- endif -%}

@@ -1,0 +1,12 @@
+<footer class="wrap footer">
+  {%- if site.folio.links %}
+  <p>
+    {%- for l in site.folio.links %}
+    <a href="{{ l.url }}">{{ l.label }}</a>{% unless forloop.last %} &middot;{% endunless %}
+    {%- endfor %}
+  </p>
+  {%- endif %}
+  {%- if site.folio.footer %}
+  <p class="muted">{{ site.folio.footer | markdownify | remove: '<p>' | remove: '</p>' | strip }}</p>
+  {%- endif %}
+</footer>

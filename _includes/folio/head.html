@@ -1,0 +1,18 @@
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  {%- if page.title and page.title != site.title %}
+  <title>{{ page.title }} | {{ site.title }}</title>
+  {%- else %}
+  <title>{{ site.title }}</title>
+  {%- endif %}
+  {%- assign desc = page.description | default: site.description %}
+  {%- if desc %}
+  <meta name="description" content="{{ desc | escape }}">
+  <meta property="og:description" content="{{ desc | escape }}">
+  {%- endif %}
+  <meta property="og:title" content="{{ page.title | default: site.title | escape }}">
+  <meta name="color-scheme" content="light dark">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ '/assets/css/folio.css' | relative_url }}">

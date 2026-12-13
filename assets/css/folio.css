@@ -1,0 +1,174 @@
+/* asciifolio: retro ASCII look for a one-page Markdown portfolio.
+   One monospace font, text-drawn rules, a wide page.
+   Dark mode is an amber CRT; light mode is warm paper. Both follow the system setting. */
+:root {
+  --bg: #f2efe4;
+  --fg: #22211c;
+  --dim: #6b685c;
+  --accent: #a4470a;
+  --line: #b9b4a3;
+  --glow: none;
+  /* a faint grid of + signs, like ASCII graph paper, fading at the edges */
+  --texture:
+    radial-gradient(ellipse at 50% 30%, transparent 55%, rgba(120, 95, 50, 0.10) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext x='16' y='20' font-family='monospace' font-size='12' text-anchor='middle' fill='%23a4470a' fill-opacity='0.16'%3E+%3C/text%3E%3C/svg%3E");
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --width: 116ch;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #12110d;
+    --fg: #d2cdbb;
+    --dim: #8a8677;
+    --accent: #f0a830;
+    --line: #3a382f;
+    --glow: 0 0 6px rgba(240, 168, 48, 0.35);
+    /* + grid, faint scan lines and a dark vignette, like an old CRT */
+    --texture:
+      radial-gradient(ellipse at 50% 30%, transparent 50%, rgba(0, 0, 0, 0.55) 100%),
+      repeating-linear-gradient(180deg, rgba(255, 255, 255, 0.022) 0 1px, transparent 1px 3px),
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Ctext x='16' y='20' font-family='monospace' font-size='12' text-anchor='middle' fill='%23f0a830' fill-opacity='0.09'%3E+%3C/text%3E%3C/svg%3E");
+  }
+}
+
+* { box-sizing: border-box; min-width: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  color: var(--fg);
+  background: var(--texture), var(--bg);
+  background-attachment: fixed;
+  font: 15px/1.6 var(--mono);
+}
+
+::selection { background: var(--accent); color: var(--bg); }
+
+a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+/* reverse video on hover and keyboard focus */
+a:hover, a:focus-visible { background: var(--accent); color: var(--bg); text-decoration: none; outline: none; }
+
+.wrap { max-width: var(--width); margin: 0 auto; padding: 0 20px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ---------- Masthead ---------- */
+.masthead { padding: 28px 20px 8px; }
+
+.badges { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-bottom: 20px; min-height: 20px; }
+.badges a, .badges .badge { line-height: 0; }
+.badges a:hover, .badges a:focus-visible { background: none; outline: 1px solid var(--accent); outline-offset: 2px; }
+.badges img { display: block; height: 20px; }
+
+.banner {
+  margin: 0 0 22px;
+  color: var(--accent);
+  text-shadow: var(--glow);
+  font: 600 min(15px, calc((100vw - 40px) / 34)) / 1.15 var(--mono);
+  white-space: pre;
+  overflow: hidden;
+}
+.intro { max-width: 78ch; margin: 0 0 18px; }
+.cursor::after {
+  content: "";
+  display: inline-block;
+  width: 0.6em;
+  height: 1.1em;
+  margin-left: 0.3ch;
+  vertical-align: text-bottom;
+  background: var(--accent);
+  animation: blink 1.1s steps(1) infinite;
+}
+@keyframes blink { 50% { opacity: 0; } }
+
+.links, .jump { display: flex; flex-wrap: wrap; gap: 4px 3ch; }
+.links { margin-bottom: 10px; }
+.key { color: var(--dim); }
+a:hover .key, a:focus-visible .key { color: inherit; }
+.hint { color: var(--dim); }
+@media (hover: none) { .hint { display: none; } }
+
+/* ---------- Content: plain Markdown, styled ---------- */
+
+/* ## Heading  ->  +--[ Heading ]----------------  */
+.content h2 {
+  display: flex;
+  margin: 40px 0 20px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+  text-shadow: var(--glow);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.content h2::before { content: "+--[ "; color: var(--dim); text-shadow: none; }
+.content h2::after {
+  content: " ]------------------------------------------------------------------------------------------------------------------------------------";
+  color: var(--dim);
+  text-shadow: none;
+}
+
+/* ### Heading  ->  small caps label */
+.content h3 { margin: 26px 0 6px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; }
+
+.content p { margin: 0 0 12px; }
+.content p.lead { color: var(--dim); margin-bottom: 8px; }
+
+/* Plain lists get "- " bullets */
+.content ul { list-style: none; padding: 0; margin: 0 0 12px; }
+.content ul li { padding-left: 2ch; text-indent: -2ch; margin-bottom: 6px; }
+.content ul li::before { content: "- "; color: var(--dim); }
+
+/* Definition lists become rows with dot leaders, like an old manual's contents page:
+   term
+   : description                                                                    */
+.content dl { display: grid; grid-template-columns: 30ch minmax(0, 1fr); gap: 0 1ch; margin: 0 0 12px; }
+.content dt { display: flex; align-items: baseline; overflow: hidden; padding: 3px 0; }
+.content dt::after { content: ""; flex: 1; min-width: 1ch; margin-left: 1ch; border-bottom: 1px dotted var(--line); }
+.content dd { margin: 0; padding: 3px 0; color: var(--dim); }
+.content dd p { margin: 0; }
+.content dd strong { color: var(--fg); font-weight: 600; }
+
+/* {: .featured} on a list: double-ruled boxes; the first bold line is the title */
+.content ul.featured { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3ch; margin: 0 0 8px; }
+.content ul.featured li { border: 3px double var(--line); padding: 12px 2ch 14px; margin: 0; text-indent: 0; color: var(--dim); }
+.content ul.featured li::before { content: none; }
+.content ul.featured li > strong:first-child,
+.content ul.featured li > p:first-child > strong:first-child { display: block; margin-bottom: 6px; color: var(--fg); }
+.content ul.featured li > strong:first-child::before,
+.content ul.featured li > p:first-child > strong:first-child::before { content: "[*] "; color: var(--dim); font-weight: 400; }
+.content ul.featured li p { margin: 0; }
+
+/* <div class="columns" markdown="1">: side-by-side blocks */
+.content .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3ch; }
+.content .columns > div > :first-child { margin-top: 0; }
+
+/* {: .icon} on an image: a small inline picture */
+.content img.icon { display: inline-block; width: 14px; height: 14px; vertical-align: -2px; image-rendering: pixelated; }
+.content a:has(> img.icon):hover { background: none; outline: 1px solid var(--accent); }
+
+/* ---------- Footer ---------- */
+.footer { padding: 28px 20px 44px; margin-top: 36px; font-size: 13px; }
+.footer::before { content: "--------------------------------------------------------------------------------------------------------------------"; display: block; overflow: hidden; white-space: nowrap; color: var(--dim); margin-bottom: 12px; }
+.footer p { margin: 0 0 4px; }
+.muted { color: var(--dim); }
+
+/* ---------- Small screens ---------- */
+@media (max-width: 680px) {
+  .content ul.featured, .content .columns { grid-template-columns: 1fr; }
+  .content dl { grid-template-columns: 1fr; }
+  .content dt::after { display: none; }
+  .content dt { padding-bottom: 0; }
+  .content dd { padding: 0 0 6px; }
+  .badges { justify-content: flex-start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .cursor::after { animation: none; }
+}

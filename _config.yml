@@ -1,0 +1,28 @@
+# Demo settings for the template itself. A site that uses the template has its own _config.yml.
+title: Your Name
+description: "Things I have built, read and taught."
+url: ""
+baseurl: ""
+# github_username: your-github-name   # needed for the stars, followers and repos badges
+
+markdown: kramdown
+kramdown:
+  input: GFM
+  hard_wrap: false
+
+folio:
+  links:
+    - label: GitHub
+      url: https://github.com/
+      key: G
+    - label: Email
+      url: mailto:you@example.com
+      key: E
+  badges: false
+  footer: "Made with asciifolio."
+
+exclude:
+  - README.md
+  - LICENSE
+  - Gemfile
+  - Gemfile.lock

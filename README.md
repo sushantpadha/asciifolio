@@ -59,6 +59,8 @@ folio:
     stars: true                   # total stars on your repos, from shields.io
     followers: true
     repos: true                   # public repo count
+  layout_badge: false           # a "use this layout" badge is shown by default; false hides it
+  favicon: true                 # link /favicon.svg, /favicon.ico, /apple-touch-icon.png and /site.webmanifest from your repo root
   footer: "Last updated December 2026."
 ```
 

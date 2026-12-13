@@ -1,6 +1,7 @@
 {%- assign b = site.folio.badges -%}
 {%- assign user = site.github_username -%}
-{%- if b -%}
+{%- assign layout_badge = true -%}{%- if site.folio.layout_badge == false -%}{%- assign layout_badge = false -%}{%- endif -%}
+{%- if b or layout_badge -%}
 <div class="badges">
   {%- if b.views and site.url %}
   {%- assign host = site.url | remove: "https://" | remove: "http://" | remove: "/" %}
@@ -20,6 +21,9 @@
   {% capture u %}https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fapi.github.com%2Fusers%2F{{ user }}&amp;query=%24.public_repos{% endcapture %}{% capture h %}https://github.com/{{ user }}?tab=repositories{% endcapture %}
   {% include folio/badge.html src=u label="repos" alt="Public GitHub repositories" href=h %}
   {%- endif %}
+  {%- endif %}
+  {%- if layout_badge %}
+  {% include folio/badge.html src="https://img.shields.io/static/v1?message=use%20this%20layout" label="asciifolio" alt="Use this layout" href="https://github.com/sushantpadha/asciifolio" %}
   {%- endif %}
 </div>
 {%- endif -%}

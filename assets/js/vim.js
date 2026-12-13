@@ -7,6 +7,10 @@
   var data = {};
   try { data = JSON.parse(document.getElementById("folio-data").textContent) || {}; } catch (e) {}
 
+  // Touch screens get the buttons and the palette, not the vim keys.
+  var touch = !!(window.matchMedia && matchMedia("(pointer: coarse)").matches);
+  document.documentElement.classList.toggle("vim-touch", touch);
+
   // ---------- chrome ----------
   function ui(cls) {
     var el = document.createElement("div");
@@ -15,6 +19,18 @@
     return el;
   }
   var cursor = ui("vim-cursor");
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+  var blink = store("folio-blink") !== "0";
+  cursor.classList.toggle("blink", blink);
+  function fontPx() { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--fs")) || 16; }
+  cursor.addEventListener("animationend", function () { cursor.classList.remove("flash"); });
+  function setFont(px) {
+    px = Math.min(24, Math.max(10, px));
+    document.documentElement.style.setProperty("--fs", px + "px");
+    store("folio-fs", String(px));
+    say("font size " + px + "px");
+    setTimeout(function () { draw(false); }, 0);
+  }
   var status = ui("vim-status");
   var label = document.createElement("span");
   var pending = document.createElement("span");
@@ -29,13 +45,14 @@
   function paint() {
     label.textContent = mode === "visual"
       ? "-- VISUAL --  y copy  Esc cancel"
-      : "-- NORMAL --  ? help  : commands  / search";
+      : "-- NORMAL --  hjkl scroll  : commands  / search  ? help";
     pending.textContent = count + pend;
   }
   function say(msg) {
     label.textContent = msg;
+    if (touch) status.classList.add("on");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(paint, 2400);
+    toastTimer = setTimeout(function () { status.classList.remove("on"); paint(); }, 2400);
   }
   paint();
 
@@ -97,6 +114,16 @@
       else if (b.top + b.height > innerHeight - 56) window.scrollBy(0, b.top + b.height - innerHeight + 56);
       b = rectAtFocus() || b;
     }
+    var el = cursorEl(), cs = el && getComputedStyle(el), n = sel.focusNode, ch = "";
+    if (mode !== "visual" && n.nodeType === 3 && sel.focusOffset < n.length) ch = n.nodeValue.charAt(sel.focusOffset);
+    cursor.textContent = ch.trim() ? ch : "";
+    if (cs) {
+      cursor.style.fontSize = cs.fontSize;
+      cursor.style.fontWeight = cs.fontWeight;
+      cursor.style.letterSpacing = cs.letterSpacing;
+      cursor.style.textTransform = cs.textTransform;
+    }
+    cursor.style.lineHeight = b.height + "px";
     cursor.style.display = "block";
     cursor.style.left = b.left + scrollX + "px";
     cursor.style.top = b.top + scrollY + "px";
@@ -118,11 +145,57 @@
   }
 
   // ---------- movement ----------
+  // Selection.modify("line") can jump to the start of the page when no line follows, so up and
+  // down probe the screen for the next line of text instead, and keep a goal column like vim.
+  var goal = null;
+  function rectOf(node, offset) {
+    var r = document.createRange();
+    if (node.nodeType !== 3 || !node.length) return null;
+    var end = offset >= node.length;
+    r.setStart(node, end ? node.length - 1 : offset);
+    r.setEnd(node, end ? node.length : offset + 1);
+    var b = r.getBoundingClientRect();
+    return b.height ? b : null;
+  }
+  function scrollNow(dy) {
+    var y0 = scrollY;
+    window.scrollTo({ top: y0 + dy, behavior: "instant" });
+    return scrollY - y0;
+  }
+  function stepLine(down) {
+    var b = rectAtFocus();
+    if (!b) return false;
+    if (!goal || goal.node !== sel.focusNode || goal.offset !== sel.focusOffset) goal = { x: b.left + 1, node: null };
+    var top = b.top, lh = b.height;
+    for (var d = lh * 0.7; d < 360; d += 4) {
+      var y = down ? top + lh / 2 + d : top + lh / 2 - d;
+      if (y < 4 || y > innerHeight - 4) {
+        var moved = scrollNow(down ? y - (innerHeight - 90) : y - 90);
+        if (!moved) return false;
+        top -= moved;
+        y -= moved;
+      }
+      var p = caretAt(goal.x, y);
+      if (!p || p.node.nodeType !== 3 || !inPage(p.node) || !p.node.nodeValue.trim()) continue;
+      var r = rectOf(p.node, p.offset);
+      if (!r || (down ? r.top < top + lh * 0.5 : r.top > top - lh * 0.5)) continue;
+      var x = goal.x;
+      put(p.node, p.offset);
+      goal = { x: x, node: sel.focusNode, offset: sel.focusOffset };
+      return true;
+    }
+    return false;
+  }
   function move(dir, unit, n) {
     if (!ensure()) return;
     var a = document.activeElement;
     if (a && a.tagName === "A") a.blur();
-    for (var i = 0; i < n; i++) sel.modify(mode === "visual" ? "extend" : "move", dir, unit);
+    for (var i = 0; i < n; i++) {
+      if (unit === "line") { if (!stepLine(dir === "forward")) break; continue; }
+      var pn = sel.focusNode, po = sel.focusOffset;
+      sel.modify(mode === "visual" ? "extend" : "move", dir, unit);
+      if (!inPage(sel.focusNode)) { put(pn, po); break; }
+    }
     draw(true);
   }
 
@@ -248,7 +321,7 @@
   }
 
   // ---------- search ----------
-  var origin = null, hits = [];
+  var origin = null, hits = [], curHit = null;
   function matches(q) {
     var out = [], lq = q.toLowerCase();
     textNodes(false).forEach(function (n) {
@@ -276,11 +349,27 @@
     });
     CSS.highlights.set("vim-hit", new Highlight(...ranges));
   }
+  function select(m) {
+    sel.setBaseAndExtent(m.node, m.at + query.length, m.node, m.at);
+    draw(true);
+  }
+  // Typing in the search box only previews a match. Moving the document selection would pull
+  // focus out of the box, so the selection waits for Enter.
+  function preview(m) {
+    revealNode(m.node);
+    var r = document.createRange();
+    r.setStart(m.node, m.at);
+    r.setEnd(m.node, m.at + query.length);
+    if (window.CSS && CSS.highlights && typeof Highlight !== "undefined") CSS.highlights.set("vim-cur", new Highlight(r));
+    var b = r.getBoundingClientRect();
+    if (b.top < 60 || b.bottom > innerHeight - 60) window.scrollBy(0, b.top - innerHeight / 3);
+  }
   // from: {node, offset}; inclusive counts a match that starts exactly there.
-  function find(back, from, inclusive) {
+  function find(back, from, inclusive, live) {
     if (!query) return say("nothing to repeat, press /");
     hits = matches(query);
     paintHits(hits);
+    curHit = null;
     if (!hits.length) return say("no match: " + query);
     ensure();
     var f = from || { node: sel.focusNode, offset: sel.focusOffset };
@@ -289,10 +378,9 @@
     var behind = where.filter(function (c) { return c === 1; }).length;
     var atOrBehind = behind + (inclusive ? 0 : where.filter(function (c) { return c === 0; }).length);
     var idx = back ? (behind > 0 ? behind - 1 : hits.length - 1) : (atOrBehind < hits.length ? atOrBehind : 0);
-    var m = hits[idx];
-    revealNode(m.node);
-    sel.setBaseAndExtent(m.node, m.at + query.length, m.node, m.at);
-    draw(true);
+    curHit = hits[idx];
+    if (live) preview(curHit);
+    else { revealNode(curHit.node); select(curHit); }
     say("/" + query + "  " + (idx + 1) + "/" + hits.length);
   }
   function openSearch() {
@@ -303,11 +391,17 @@
     input.value = "";
     input.focus();
   }
+  function clearHighlights() {
+    if (window.CSS && CSS.highlights) { CSS.highlights.delete("vim-hit"); CSS.highlights.delete("vim-cur"); }
+  }
   function closeSearch(keep) {
     input.hidden = true;
     label.hidden = pending.hidden = false;
     input.blur();
-    if (!keep && origin) { sel.collapse(origin.node, origin.offset); paintHits(null); query = ""; }
+    if (keep && curHit) select(curHit);
+    else { query = ""; curHit = null; }
+    clearHighlights();
+    if (keep && query) paintHits(hits);
     paint();
     draw(true);
   }
@@ -318,17 +412,18 @@
   });
   input.addEventListener("input", function () {
     query = input.value;
-    if (!query) { paintHits(null); sel.collapse(origin.node, origin.offset); draw(true); return; }
-    find(false, origin, true);
+    if (!query) { clearHighlights(); curHit = null; return; }
+    find(false, origin, true, true);
   });
 
   // ---------- command palette ----------
   function openUrl(u) {
     if (/^mailto:/.test(u)) window.location.href = u;
-    else if (!window.open(u, "_blank", "noopener")) window.location.href = u;
+    else window.open(u, "_blank", "noopener");   // with noopener it always returns null, so don't check it
   }
   function goHeading(name) {
     var h = Array.prototype.find.call(document.querySelectorAll(".content h2"), function (x) { return x.childNodes[0].nodeValue.trim() === name; });
+    if (touch && h) { h.scrollIntoView(); return; }
     var p = h && startOf(h);
     if (!p) return;
     ensure();
@@ -336,6 +431,11 @@
     sel.collapse(p.node, p.offset);
     h.scrollIntoView();
     draw(false);
+  }
+  function goTop() { if (touch) window.scrollTo(0, 0); else if (ensure()) top(); }
+  function goBottom() {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    if (!touch && ensure()) bottom();
   }
   function commands() {
     var out = [];
@@ -354,11 +454,20 @@
       out.push({ label: "Star the template on GitHub", run: function () { openUrl("https://github.com/" + data.template); } });
     }
     (data.sections || []).forEach(function (s) { out.push({ label: "Jump to " + s, run: function () { goHeading(s); } }); });
-    out.push({ label: "Go to top", run: top });
-    out.push({ label: "Go to bottom", run: function () { ensure(); bottom(); } });
+    if (!touch) out.push({ label: blink ? "Turn cursor blink off" : "Turn cursor blink on", run: function () {
+      blink = !blink;
+      store("folio-blink", blink ? "1" : "0");
+      cursor.classList.toggle("blink", blink);
+      say("cursor blink " + (blink ? "on" : "off"));
+    } });
+    out.push({ label: "Increase font size", run: function () { setFont(fontPx() + 1); } });
+    out.push({ label: "Decrease font size", run: function () { setFont(fontPx() - 1); } });
+    out.push({ label: "Reset font size", run: function () { setFont(16); } });
+    out.push({ label: "Go to top", run: goTop });
+    out.push({ label: "Go to bottom", run: goBottom });
     out.push({ label: "Fold all sections", run: function () { foldAll(false); } });
     out.push({ label: "Unfold all sections", run: function () { foldAll(true); } });
-    out.push({ label: "Show keyboard help", run: function () { toggleHelp(true); } });
+    if (!touch) out.push({ label: "Show keyboard help", run: function () { toggleHelp(true); } });
     return out;
   }
   function closePalette() {
@@ -457,7 +566,7 @@
       ["n  N", "next, previous match"]
     ]],
     ["More", [
-      [":  Ctrl-k", "command palette: links, email, GitHub search, template"],
+      [":  Ctrl-Shift-P", "command palette: links, email, GitHub search, template"],
       ["gh", "highlight the cursor"],
       ["Esc", "cancel, or clear the search"],
       ["?", "this help"]
@@ -494,9 +603,10 @@
   function clearPending() { count = ""; pend = ""; paint(); }
 
   document.addEventListener("keydown", function (e) {
+    if (touch) return;
     var k = e.key, t = e.target;
     var typing = t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
-    if ((e.ctrlKey || e.metaKey) && !e.altKey && (k.toLowerCase() === "k" || (e.shiftKey && k.toLowerCase() === "p"))) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.shiftKey && k.toLowerCase() === "p")) {
       e.preventDefault();
       if (!palette) openPalette();
       return;
@@ -514,7 +624,7 @@
       if (help) toggleHelp(false);
       else if (count || pend) clearPending();
       else if (mode === "visual") { collapseToFocus(); setMode("normal"); }
-      else { collapseToFocus(); paintHits(null); if (document.activeElement) document.activeElement.blur(); }
+      else { collapseToFocus(); clearHighlights(); if (document.activeElement) document.activeElement.blur(); }
       draw();
       return;
     }
@@ -602,6 +712,16 @@
     if (k !== "g" && k !== "z" && k !== "[" && k !== "]") count = "";
     paint();
     if (used) e.preventDefault();
+  });
+
+  var fab = ui("vim-fab");
+  [["^", "Go to top", goTop], [":", "Open the command palette", openPalette], ["v", "Go to bottom", goBottom]].forEach(function (b) {
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = b[0];
+    btn.title = btn.ariaLabel = b[1];
+    btn.addEventListener("click", function () { b[2](); });
+    fab.appendChild(btn);
   });
 
   document.addEventListener("selectionchange", function () { draw(false); });

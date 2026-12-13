@@ -8,7 +8,7 @@
   function setOpen(h, fold, open) {
     fold.hidden = !open;
     h.setAttribute("aria-expanded", open);
-    h.querySelector(".fold-state").textContent = open ? "[-]" : "[+]";
+    h.querySelector(".fold-state").textContent = open ? "[-]" : (window.matchMedia && matchMedia("(pointer: coarse)").matches ? "[+] tap to expand" : "[+] press space to expand");
   }
 
   heads.forEach(function (h) {

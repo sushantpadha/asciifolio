@@ -59,6 +59,7 @@ folio:
     stars: true                   # total stars on your repos, from shields.io
     followers: true
     repos: true                   # public repo count
+  background: plus              # plus (faint + grid, default), life (a looping Game of Life glider pattern) or none
   layout_badge: false           # a "use this layout" badge is shown by default; false hides it
   favicon: true                 # link /favicon.svg, /favicon.ico, /apple-touch-icon.png and /site.webmanifest from your repo root
   template: you/your-template-repo  # repo behind the palette's "Use this template" and "Star" commands; defaults to sushantpadha/asciifolio
@@ -132,7 +133,7 @@ The cursor is a block that moves over any text on the page, and it works like vi
 | `v` then `y` | Select text by moving, then copy it |
 | `/` then `n` `N` | Search as you type, then step to the next or previous match |
 | `gh` | Flash the cursor so you can find it |
-| `:` or `Ctrl-k` | Open the command palette |
+| `:` or `Ctrl-Shift-P` | Open the command palette |
 | `Esc` | Cancel a mode, clear the search, or close a popup |
 
 ### Command palette
@@ -148,7 +149,7 @@ The palette is a filtered list. Type a few words, move with `Tab` or the arrow k
 - Go to the top or bottom, fold or unfold all sections, and show the help.
 
 `Ctrl-Shift-P` also opens the palette in browsers that let a page use it. Firefox keeps it for
-private windows, so use `:` or `Ctrl-k` there.
+private windows, so use `:` there.
 
 The keyboard code is `assets/js/vim.js`. It uses the browser's Selection API and has no dependencies.
 
